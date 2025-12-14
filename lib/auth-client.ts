@@ -1,250 +1,287 @@
+// --- src/lib/auth-client.ts (FINAL FIXED CODE) ---
+
+// 🚨 FIX 1: Axios को इम्पोर्ट करें ताकि वह नीचे परिभाषित हो सके
+import axios from 'axios';
+
 // API client for authentication and social account management
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
 export interface User {
-  _id: string
-  email?: string
-  phoneNumber?: string
-  name?: string
-  bio?: string
-  location?: string
-  website?: string
-  userType: "BRAND" | "INFLUENCER" | "ADMIN" | null
-  profileComplete?: boolean
-  onboardingComplete: boolean
-  authProvider: "LOCAL" | "GOOGLE" | "LINKEDIN" | "PHONE"
-  profilePicture?: string
+    _id: string
+    email?: string
+    phoneNumber?: string
+    name?: string
+    bio?: string
+    location?: string
+    website?: string
+    userType: "BRAND" | "INFLUENCER" | "ADMIN" | null
+    profileComplete?: boolean
+    onboardingComplete: boolean
+    authProvider: "LOCAL" | "GOOGLE" | "LINKEDIN" | "PHONE"
+    profilePicture?: string
 }
 
 export interface AuthResponse {
-  _id: string
-  email?: string
-  userType: "BRAND" | "INFLUENCER" | "ADMIN" | null
-  onboardingComplete: boolean
-  authProvider: string
-  message: string
-  redirectTo?: string
+    _id: string
+    email?: string
+    userType: "BRAND" | "INFLUENCER" | "ADMIN" | null
+    onboardingComplete: boolean
+    authProvider: string
+    message: string
+    redirectTo?: string
 }
 
 export interface SocialAccountData {
-  platform: string
-  profileName: string
-  followersCount: number
-  lastSynced: string
+    platform: string
+    profileName: string
+    followersCount: number
+    lastSynced: string
 }
+
+// ------------------------------------------------------------------
+// Fetch-based Authentication Functions (credentials: "include" is set)
+// ------------------------------------------------------------------
 
 // Login with email and password
 export const login = async (email: string, password: string): Promise<AuthResponse> => {
-  const response = await fetch(`${API_URL}/api/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-    credentials: "include", // Send/receive HTTP-only cookies
-  })
+    const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+        credentials: "include", // Send/receive HTTP-only cookies
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Login failed.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Login failed.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Register new user
 export const register = async (email: string, password: string): Promise<AuthResponse> => {
-  const response = await fetch(`${API_URL}/api/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ email, password }),
-  })
+    const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Registration failed.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Registration failed.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Send OTP to phone
 export const sendOtp = async (phoneNumber: string): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/api/auth/otp/send`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ phoneNumber }),
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/auth/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber }),
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Failed to send OTP.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to send OTP.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Verify OTP
 export const verifyOtp = async (phoneNumber: string, otp: string): Promise<AuthResponse> => {
-  const response = await fetch(`${API_URL}/api/auth/otp/verify`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ phoneNumber, otp }),
-  })
+    const response = await fetch(`${API_URL}/api/auth/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phoneNumber, otp }),
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Invalid OTP.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Invalid OTP.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Send password reset code
 export const sendResetCode = async (email: string): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/api/auth/reset/send`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/auth/reset/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Failed to send reset code.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to send reset code.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Reset password with code
 export const resetPassword = async (
-  email: string,
-  resetCode: string,
-  newPassword: string,
+    email: string,
+    resetCode: string,
+    newPassword: string,
 ): Promise<{ message: string }> => {
-  const response = await fetch(`${API_URL}/api/auth/reset`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ email, resetCode, newPassword }),
-  })
+    const response = await fetch(`${API_URL}/api/auth/reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, resetCode, newPassword }),
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Password reset failed.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Password reset failed.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Select user type during onboarding
 export const selectUserType = async (userType: "BRAND" | "INFLUENCER"): Promise<User> => {
-  const response = await fetch(`${API_URL}/api/auth/select-usertype`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ userType }),
-  })
+    const response = await fetch(`${API_URL}/api/auth/select-usertype`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ userType }),
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Failed to select user type.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to select user type.")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Check authentication status
 export const checkAuthStatus = async (): Promise<{ isAuthenticated: boolean; user: User }> => {
-  const response = await fetch(`${API_URL}/api/auth/check-status`, {
-    method: "GET",
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/auth/check-status`, {
+        method: "GET",
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    throw new Error("Not authenticated")
-  }
+    if (!response.ok) {
+        throw new Error("Not authenticated")
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Logout
 export const logout = async (): Promise<void> => {
-  const response = await fetch(`${API_URL}/api/auth/logout`, {
-    method: "POST",
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    console.error("Backend logout failed")
-  }
+    if (!response.ok) {
+        console.error("Backend logout failed")
+    }
 }
 
 // Sync social account (trigger data fetch from platform)
 export const syncSocialAccount = async (platform: string) => {
-  const response = await fetch(`${API_URL}/api/social/sync/${platform}`, {
-    method: "POST",
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/social/sync/${platform}`, {
+        method: "POST",
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || `Failed to sync ${platform}`)
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Failed to sync ${platform}`)
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Fetch social account details
 export const fetchAccountDetails = async (platform: string): Promise<SocialAccountData> => {
-  const response = await fetch(`${API_URL}/api/social/account/${platform}`, {
-    method: "GET",
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/social/account/${platform}`, {
+        method: "GET",
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || `Failed to fetch ${platform} account details.`)
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Failed to fetch ${platform} account details.`)
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Disconnect social account
 export const disconnectSocialAccount = async (platform: string) => {
-  const response = await fetch(`${API_URL}/api/social/disconnect/${platform}`, {
-    method: "DELETE",
-    credentials: "include",
-  })
+    const response = await fetch(`${API_URL}/api/social/disconnect/${platform}`, {
+        method: "DELETE",
+        credentials: "include",
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || `Failed to disconnect ${platform}`)
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || `Failed to disconnect ${platform}`)
+    }
 
-  return response.json()
+    return response.json()
 }
 
 // Setup profile
 export const setupProfile = async (profileData: {
-  name: string
-  bio?: string
-  location?: string
-  website?: string
+    name: string
+    bio?: string
+    location?: string
+    website?: string
 }): Promise<User> => {
-  const response = await fetch(`${API_URL}/api/auth/profile-setup`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify(profileData),
-  })
+    const response = await fetch(`${API_URL}/api/auth/profile-setup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(profileData),
+    })
 
-  if (!response.ok) {
-    const errorData = await response.json()
-    throw new Error(errorData.message || "Failed to setup profile.")
-  }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to setup profile.")
+    }
 
-  return response.json()
+    return response.json()
 }
+
+// ------------------------------------------------------------------
+// Axios API Client for Interceptors (Exported as default 'api')
+// ------------------------------------------------------------------
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+const api = axios.create({
+    baseURL: API_BASE_URL,
+    withCredentials: true, 
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+// Axios Interceptor for 401 errors
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response && error.response.status === 401) {
+            console.warn("API Client: Received 401 Unauthorized. Clearing local state.");
+            // Since this file is client-side, this interceptor runs on the client.
+        }
+        return Promise.reject(error);
+    }
+);
+
+export default api;

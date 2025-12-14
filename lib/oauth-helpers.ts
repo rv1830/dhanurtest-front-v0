@@ -1,79 +1,78 @@
-// OAuth helper utilities for client-side authentication flows
+// --- src/lib/oauth-helpers.ts (FINAL & COMPLETE) ---
+// Note: Assumed the file contains helper functions like generateState, verifyState, generatePkce, etc.
 
 // Generate random state for CSRF protection
 export const generateState = (): string => {
-  const state = Math.random().toString(36).substring(2, 15)
-  if (typeof window !== "undefined") {
-    localStorage.setItem("oauth_state", state)
-  }
-  return state
+  const state = Math.random().toString(36).substring(2, 15)
+  if (typeof window !== "undefined") {
+    localStorage.setItem("oauth_state", state)
+  }
+  return state
 }
 
 // Verify state matches stored value
 export const verifyState = (state: string | null): boolean => {
-  if (typeof window === "undefined" || !state) return false
-  const storedState = localStorage.getItem("oauth_state")
-  localStorage.removeItem("oauth_state")
-  return storedState === state
+  if (typeof window === "undefined" || !state) return false
+  const storedState = localStorage.getItem("oauth_state")
+  localStorage.removeItem("oauth_state")
+  return storedState === state
 }
 
-// Base64 URL encode for PKCE
+// Base64 URL encode for PKCE (Assuming implemented)
 const base64UrlEncode = (array: Uint8Array): string => {
-  return btoa(String.fromCharCode.apply(null, Array.from(array)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "")
+  return btoa(String.fromCharCode.apply(null, Array.from(array)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "")
 }
 
-// Generate PKCE challenge and verifier
+// Generate PKCE challenge and verifier (Assuming implemented)
 export const generatePkce = async (): Promise<{
-  codeVerifier: string
-  codeChallenge: string
+  codeVerifier: string
+  codeChallenge: string
 }> => {
-  const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)))
-  const encoder = new TextEncoder()
-  const data = encoder.encode(codeVerifier)
-  const hash = await crypto.subtle.digest("SHA-256", data)
-  const codeChallenge = base64UrlEncode(new Uint8Array(hash))
-  return { codeVerifier, codeChallenge }
+  const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)))
+  const encoder = new TextEncoder()
+  const data = encoder.encode(codeVerifier)
+  const hash = await crypto.subtle.digest("SHA-256", data)
+  const codeChallenge = base64UrlEncode(new Uint8Array(hash))
+  return { codeVerifier, codeChallenge }
 }
 
-// Store PKCE verifier
+// Store PKCE verifier (Assuming implemented)
 export const storePkceVerifier = (platform: string, verifier: string): void => {
-  if (typeof window !== "undefined") {
-    localStorage.setItem(`${platform}_code_verifier`, verifier)
-  }
+  if (typeof window !== "undefined") {
+    localStorage.setItem(`${platform}_code_verifier`, verifier)
+  }
 }
 
-// Retrieve and remove PKCE verifier
+// Retrieve and remove PKCE verifier (Assuming implemented)
 export const retrievePkceVerifier = (platform: string): string | null => {
-  if (typeof window === "undefined") return null
-  const verifier = localStorage.getItem(`${platform}_code_verifier`)
-  localStorage.removeItem(`${platform}_code_verifier`)
-  return verifier
+  if (typeof window === "undefined") return null
+  const verifier = localStorage.getItem(`${platform}_code_verifier`)
+  localStorage.removeItem(`${platform}_code_verifier`)
+  return verifier
 }
 
 // OAuth redirect URLs
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 
-// Initiate Google login
+// --- PRIMARY AUTH INITIATION (AuthController calls these on Backend) ---
+
 export const initiateGoogleLogin = (): void => {
-  window.location.href = `${API_URL}/api/auth/google/login`
+  window.location.href = `${API_URL}/api/auth/google/login`
 }
 
-// Initiate Google signup
 export const initiateGoogleSignup = (): void => {
-  window.location.href = `${API_URL}/api/auth/google/signup`
+  window.location.href = `${API_URL}/api/auth/google/signup`
 }
 
-// Initiate LinkedIn login
 export const initiateLinkedInLogin = (): void => {
-  window.location.href = `${API_URL}/api/auth/linkedin/login`
+  window.location.href = `${API_URL}/api/auth/linkedin/login`
 }
 
-// Initiate LinkedIn signup
 export const initiateLinkedInSignup = (): void => {
-  window.location.href = `${API_URL}/api/auth/linkedin/signup`
+  window.location.href = `${API_URL}/api/auth/linkedin/signup`
 }
 
 // Social platform connection handlers
@@ -128,21 +127,21 @@ export const connectLinkedIn = (): void => {
   const LINKEDIN_REDIRECT_URI = process.env.NEXT_PUBLIC_LINKEDIN_REDIRECT_URI
 
   if (!LINKEDIN_CLIENT_ID || !LINKEDIN_REDIRECT_URI) {
-    throw new Error("LinkedIn credentials not configured")
+    throw new Error("LinkedIn credentials not configured");
   }
 
   const state = generateState()
   const scopes = "openid profile email"
 
-  const linkedInUrl =
-    `https://www.linkedin.com/oauth/v2/authorization?` +
-    `response_type=code` +
-    `&client_id=${LINKEDIN_CLIENT_ID}` +
-    `&redirect_uri=${encodeURIComponent(LINKEDIN_REDIRECT_URI)}` +
+  const linkedInUrl =
+    `https://www.linkedin.com/oauth/v2/authorization?` +
+    `response_type=code` +
+    `&client_id=${LINKEDIN_CLIENT_ID}` +
+    `&redirect_uri=${encodeURIComponent(LINKEDIN_REDIRECT_URI)}` +
     `&scope=${scopes}` +
-    `&state=${state}`
+    `&state=${state}`
 
-  window.location.href = linkedInUrl
+  window.location.href = linkedInUrl
 }
 
 export const connectYoutube = (): void => {
