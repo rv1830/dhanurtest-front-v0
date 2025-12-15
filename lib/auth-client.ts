@@ -1,6 +1,5 @@
 // --- src/lib/auth-client.ts (FINAL FIXED CODE) ---
 
-// 🚨 FIX 1: Axios को इम्पोर्ट करें ताकि वह नीचे परिभाषित हो सके
 import axios from 'axios';
 
 // API client for authentication and social account management
@@ -29,6 +28,27 @@ export interface AuthResponse {
     authProvider: string
     message: string
     redirectTo?: string
+}
+
+// 👈 NEW: Analytics Data Structure
+export interface DailyAnalytics {
+    date: string;
+    views: number;
+    comments: number;
+    likes: number;
+    shares: number;
+    subscribersGained: number;
+    watchTimeMinutes: number;
+    estimatedRevenue: number;
+    adImpressions: number;
+}
+
+// 👈 NEW: Analytics Response Structure
+export interface AnalyticsResponse {
+    success: boolean;
+    channelName: string;
+    totalRecords: number;
+    data: DailyAnalytics[];
 }
 
 export interface SocialAccountData {
@@ -220,6 +240,26 @@ export const fetchAccountDetails = async (platform: string): Promise<SocialAccou
 
     return response.json()
 }
+
+// 👈 NEW: Fetch YouTube Analytics Data
+export const getYouTubeAnalytics = async (): Promise<AnalyticsResponse> => {
+    const response = await fetch(`${API_URL}/api/social/analytics/youtube`, {
+        method: "GET",
+        credentials: "include",
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json()
+        // If 404, it means the account is not connected.
+        if (response.status === 404) {
+             throw new Error("YouTube account not connected.")
+        }
+        throw new Error(errorData.message || "Failed to fetch YouTube analytics data.")
+    }
+
+    return response.json()
+}
+
 
 // Disconnect social account
 export const disconnectSocialAccount = async (platform: string) => {
