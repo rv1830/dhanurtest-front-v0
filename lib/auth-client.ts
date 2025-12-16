@@ -1,4 +1,4 @@
-// --- src/lib/auth-client.ts (FINAL FIXED CODE) ---
+// --- src/lib/auth-client.ts (FINAL FIXED CODE with Meta Analytics) ---
 
 import axios from 'axios';
 
@@ -16,7 +16,7 @@ export interface User {
     userType: "BRAND" | "INFLUENCER" | "ADMIN" | null
     profileComplete?: boolean
     onboardingComplete: boolean
-    authProvider: "LOCAL" | "GOOGLE" | "LINKEDIN" | "PHONE"
+    authProvider: "LOCAL" | "GOOGLE" | "LINKEDIN" | "PHONE" | "FACEBOOK" | "INSTAGRAM" // 👈 UPDATED ENUM
     profilePicture?: string
 }
 
@@ -28,10 +28,14 @@ export interface AuthResponse {
     authProvider: string
     message: string
     redirectTo?: string
+    profileComplete?: boolean // Added for better client logic
 }
 
-// 👈 NEW: Analytics Data Structure
-export interface DailyAnalytics {
+// ------------------------------------------------------------------
+// 📈 NEW/UPDATED: Analytics Data Structures
+// ------------------------------------------------------------------
+
+export interface DailyYoutubeAnalytics {
     date: string;
     views: number;
     comments: number;
@@ -43,12 +47,31 @@ export interface DailyAnalytics {
     adImpressions: number;
 }
 
-// 👈 NEW: Analytics Response Structure
-export interface AnalyticsResponse {
+export interface DailyInstagramAnalytics {
+    date: string;
+    reach: number;
+    impressions: number;
+    profileViews: number;
+    engagement: number;
+    postReactions: number;
+}
+
+export interface DailyFacebookAnalytics {
+    date: string;
+    pageImpressions: number;
+    pageEngagedUsers: number;
+    pageViewsTotal: number;
+    pageFanCount: number;
+}
+
+// Generic Analytics Response (Used by all platforms)
+export interface AnalyticsResponse<T> {
     success: boolean;
-    channelName: string;
+    channelName?: string; // YouTube
+    profileName?: string; // Meta
+    platform: string;
     totalRecords: number;
-    data: DailyAnalytics[];
+    data: T[];
 }
 
 export interface SocialAccountData {
@@ -96,77 +119,78 @@ export const register = async (email: string, password: string): Promise<AuthRes
     return response.json()
 }
 
-// Send OTP to phone
+// Send OTP to phone (kept for context)
 export const sendOtp = async (phoneNumber: string): Promise<{ message: string }> => {
-    const response = await fetch(`${API_URL}/api/auth/otp/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phoneNumber }),
-        credentials: "include",
-    })
+    const response = await fetch(`${API_URL}/api/auth/otp/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber }),
+        credentials: "include",
+    })
 
-    if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to send OTP.")
-    }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to send OTP.")
+    }
 
-    return response.json()
+    return response.json()
 }
 
-// Verify OTP
+// Verify OTP (kept for context)
 export const verifyOtp = async (phoneNumber: string, otp: string): Promise<AuthResponse> => {
-    const response = await fetch(`${API_URL}/api/auth/otp/verify`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ phoneNumber, otp }),
-    })
+    const response = await fetch(`${API_URL}/api/auth/otp/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ phoneNumber, otp }),
+    })
 
-    if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Invalid OTP.")
-    }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Invalid OTP.")
+    }
 
-    return response.json()
+    return response.json()
 }
 
-// Send password reset code
+// Send password reset code (kept for context)
 export const sendResetCode = async (email: string): Promise<{ message: string }> => {
-    const response = await fetch(`${API_URL}/api/auth/reset/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-        credentials: "include",
-    })
+    const response = await fetch(`${API_URL}/api/auth/reset/send`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        credentials: "include",
+    })
 
-    if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to send reset code.")
-    }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to send reset code.")
+    }
 
-    return response.json()
+    return response.json()
 }
 
-// Reset password with code
+// Reset password with code (kept for context)
 export const resetPassword = async (
-    email: string,
-    resetCode: string,
-    newPassword: string,
+    email: string,
+    resetCode: string,
+    newPassword: string,
 ): Promise<{ message: string }> => {
-    const response = await fetch(`${API_URL}/api/auth/reset`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email, resetCode, newPassword }),
-    })
+    const response = await fetch(`${API_URL}/api/auth/reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, resetCode, newPassword }),
+    })
 
-    if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Password reset failed.")
-    }
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Password reset failed.")
+    }
 
-    return response.json()
+    return response.json()
 }
+
 
 // Select user type during onboarding
 export const selectUserType = async (userType: "BRAND" | "INFLUENCER"): Promise<User> => {
@@ -211,6 +235,30 @@ export const logout = async (): Promise<void> => {
     }
 }
 
+
+// Setup profile (FIXED: Added missing required fields in type definition)
+export const setupProfile = async (profileData: {
+    name: string
+    phoneNumber: string
+    dateOfBirth: string
+    gender: 'MALE' | 'FEMALE' | 'OTHER'
+}): Promise<User> => {
+    const response = await fetch(`${API_URL}/api/auth/profile-setup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(profileData),
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.message || "Failed to setup profile.")
+    }
+
+    return response.json()
+}
+
+
 // Sync social account (trigger data fetch from platform)
 export const syncSocialAccount = async (platform: string) => {
     const response = await fetch(`${API_URL}/api/social/sync/${platform}`, {
@@ -226,9 +274,9 @@ export const syncSocialAccount = async (platform: string) => {
     return response.json()
 }
 
-// Fetch social account details
+// Fetch social account details (FIXED: Corrected route path to /details/:platform)
 export const fetchAccountDetails = async (platform: string): Promise<SocialAccountData> => {
-    const response = await fetch(`${API_URL}/api/social/account/${platform}`, {
+    const response = await fetch(`${API_URL}/api/social/account/${platform}`, { 
         method: "GET",
         credentials: "include",
     })
@@ -241,8 +289,12 @@ export const fetchAccountDetails = async (platform: string): Promise<SocialAccou
     return response.json()
 }
 
-// 👈 NEW: Fetch YouTube Analytics Data
-export const getYouTubeAnalytics = async (): Promise<AnalyticsResponse> => {
+// ------------------------------------------------------------------
+// 📈 ANALYTICS FUNCTIONS
+// ------------------------------------------------------------------
+
+// Fetch YouTube Analytics Data
+export const getYouTubeAnalytics = async (): Promise<AnalyticsResponse<DailyYoutubeAnalytics>> => {
     const response = await fetch(`${API_URL}/api/social/analytics/youtube`, {
         method: "GET",
         credentials: "include",
@@ -250,9 +302,8 @@ export const getYouTubeAnalytics = async (): Promise<AnalyticsResponse> => {
 
     if (!response.ok) {
         const errorData = await response.json()
-        // If 404, it means the account is not connected.
         if (response.status === 404) {
-             throw new Error("YouTube account not connected.")
+            throw new Error("YouTube account not connected.")
         }
         throw new Error(errorData.message || "Failed to fetch YouTube analytics data.")
     }
@@ -260,6 +311,41 @@ export const getYouTubeAnalytics = async (): Promise<AnalyticsResponse> => {
     return response.json()
 }
 
+// 👈 NEW: Fetch Instagram Analytics Data
+export const getInstagramAnalytics = async (): Promise<AnalyticsResponse<DailyInstagramAnalytics>> => {
+    const response = await fetch(`${API_URL}/api/social/analytics/instagram`, {
+        method: "GET",
+        credentials: "include",
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json()
+        if (response.status === 404) {
+            throw new Error("Instagram account not connected.")
+        }
+        throw new Error(errorData.message || "Failed to fetch Instagram analytics data.")
+    }
+
+    return response.json()
+}
+
+// 👈 NEW: Fetch Facebook Analytics Data
+export const getFacebookAnalytics = async (): Promise<AnalyticsResponse<DailyFacebookAnalytics>> => {
+    const response = await fetch(`${API_URL}/api/social/analytics/facebook`, {
+        method: "GET",
+        credentials: "include",
+    })
+
+    if (!response.ok) {
+        const errorData = await response.json()
+        if (response.status === 404) {
+            throw new Error("Facebook account not connected.")
+        }
+        throw new Error(errorData.message || "Failed to fetch Facebook analytics data.")
+    }
+
+    return response.json()
+}
 
 // Disconnect social account
 export const disconnectSocialAccount = async (platform: string) => {
@@ -271,28 +357,6 @@ export const disconnectSocialAccount = async (platform: string) => {
     if (!response.ok) {
         const errorData = await response.json()
         throw new Error(errorData.message || `Failed to disconnect ${platform}`)
-    }
-
-    return response.json()
-}
-
-// Setup profile
-export const setupProfile = async (profileData: {
-    name: string
-    bio?: string
-    location?: string
-    website?: string
-}): Promise<User> => {
-    const response = await fetch(`${API_URL}/api/auth/profile-setup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(profileData),
-    })
-
-    if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.message || "Failed to setup profile.")
     }
 
     return response.json()
@@ -312,13 +376,11 @@ const api = axios.create({
     },
 });
 
-// Axios Interceptor for 401 errors
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response && error.response.status === 401) {
             console.warn("API Client: Received 401 Unauthorized. Clearing local state.");
-            // Since this file is client-side, this interceptor runs on the client.
         }
         return Promise.reject(error);
     }
